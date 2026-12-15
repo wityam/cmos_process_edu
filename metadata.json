@@ -1,0 +1,6 @@
+{
+  "name": "SiliconFab CMOS",
+  "description": "Interactive 3D and 2D cross-section simulator for planar CMOS wafer fabrication processes with real-time animation and educational process controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
