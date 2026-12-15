@@ -245,7 +245,9 @@ export const WaferScene3D: React.FC<WaferScene3DProps> = ({
 
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 520;
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.position = 'absolute';
+    renderer.domElement.style.inset = '0';
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -913,15 +915,25 @@ export const WaferScene3D: React.FC<WaferScene3DProps> = ({
       renderer.compile(scene, camera);
     }
 
-    // Resize observer
+    // Resize observer (deferred to rAF + updateStyle=false to prevent ResizeObserver loop)
+    let resizeRaf = 0;
+    let lastW = width;
+    let lastH = height;
     const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const w = Math.max(100, entry.contentRect.width);
-        const h = Math.max(100, entry.contentRect.height);
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      const w = Math.max(100, Math.round(entry.contentRect.width));
+      const h = Math.max(100, Math.round(entry.contentRect.height));
+      if (w === lastW && h === lastH) return;
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        if (disposed) return;
+        lastW = w;
+        lastH = h;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-      }
+        renderer.setSize(w, h, false);
+      });
     });
     resizeObserver.observe(container);
 
@@ -1295,6 +1307,7 @@ export const WaferScene3D: React.FC<WaferScene3DProps> = ({
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
+      cancelAnimationFrame(resizeRaf);
       clearTimeout(frameId);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
@@ -1334,7 +1347,7 @@ export const WaferScene3D: React.FC<WaferScene3DProps> = ({
   return (
     <div className="relative w-full h-full bg-slate-900 overflow-hidden select-none">
       {/* Isolated WebGL mount container */}
-      <div ref={containerRef} className="w-full h-full" />
+      <div ref={containerRef} className="relative w-full h-full" />
 
       {/* Quiet top-left spatial orientation label (no pill enclosing clutter) */}
       <div className="pointer-events-none absolute top-3.5 left-4 z-10 flex items-center gap-2.5 text-xs text-slate-300 font-mono">
