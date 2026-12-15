@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [github-pages] # e.g., main or your custom branch
+    branches: [main,github-pages] # e.g., main or your custom branch
   workflow_dispatch:             # Enables the manual "Run workflow" button
 
 permissions:
